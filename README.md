@@ -33,7 +33,7 @@ Unity Editor 端原生配置表生成包，支持读取 `.csv / .xlsx / .xls` �
 
 ### 1. 使用可视化窗口
 
-打开 Unity 顶部菜单：**Tools -> Yuki ConfGen -> Config Generator**，窗口分为左侧两个页面：
+打开 Unity 顶部菜单：**Tool -> 配置表**，窗口分为左侧两个页面：
 
 - **Setting**：配置表目录（Input）、代码输出目录（Code）、二进制输出目录（Bytes），配置保存在 `ProjectSettings/YukiConfGenSettings.json`（可提交至 Git 供团队共享）。
 - **Generate**：

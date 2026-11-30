@@ -29,11 +29,12 @@ namespace Yuki.ConfGenTool.Editor
         private GUIStyle _subHeaderStyle;
         private GUIStyle _badgeStyle;
         private GUIStyle _wrappedMiniLabelStyle;
+        private GUIStyle _readOnlyValueStyle;
 
-        [MenuItem("Tools/Yuki ConfGen/Config Generator")]
+        [MenuItem("Tool/配置表")]
         public static void ShowWindow()
         {
-            var win = GetWindow<ConfGenEditorWindow>("Yuki ConfGen");
+            var win = GetWindow<ConfGenEditorWindow>("ConfGen");
             win.minSize = new Vector2(680f, 440f);
             win.Show();
         }
@@ -93,8 +94,8 @@ namespace Yuki.ConfGenTool.Editor
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                EditorGUILayout.LabelField("当前目标", EditorStyles.miniBoldLabel);
-                EditorGUILayout.LabelField("客户端 (C)", _badgeStyle);
+                EditorGUILayout.LabelField("配置表状态", EditorStyles.miniBoldLabel);
+                EditorGUILayout.LabelField(busy ? "生成中…" : "就绪", _badgeStyle);
 
                 if (_scanSummary != null && _scanSummary.InputExists)
                 {
@@ -105,10 +106,6 @@ namespace Yuki.ConfGenTool.Editor
                 {
                     EditorGUILayout.LabelField("配置表：目录未找到", EditorStyles.miniLabel);
                 }
-
-                EditorGUILayout.LabelField(
-                    busy ? "状态：生成/编译中…" : "状态：就绪",
-                    busy ? EditorStyles.miniBoldLabel : EditorStyles.miniLabel);
             }
 
             EditorGUILayout.Space(6f);
@@ -169,18 +166,11 @@ namespace Yuki.ConfGenTool.Editor
 
         private void DrawOverviewSection(bool valid, string validationError)
         {
-            DrawSectionHeader("当前配置概览");
+            DrawSectionHeaderWithAction("当前配置概览", "修改设置…", () => _navPage = (int)NavPage.Setting);
 
-            DrawSelectablePath("配置表目录", _settings.inputDir);
-            DrawSelectablePath("代码输出目录", _settings.codeDir);
-            DrawSelectablePath("二进制输出目录", _settings.bytesDir);
-
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                EditorGUILayout.LabelField("导出规则", "客户端（C / ALL / 未配置，跳过 S / NONE）");
-                if (GUILayout.Button("修改设置…", GUILayout.Width(84f)))
-                    _navPage = (int)NavPage.Setting;
-            }
+            DrawReadOnlyRow("配置表目录", _settings.inputDir);
+            DrawReadOnlyRow("代码输出目录", _settings.codeDir);
+            DrawReadOnlyRow("二进制输出目录", _settings.bytesDir);
 
             if (!valid)
             {
@@ -191,42 +181,32 @@ namespace Yuki.ConfGenTool.Editor
 
         private void DrawScanSummarySection()
         {
-            DrawSectionHeader("配置表扫描状态");
+            DrawSectionHeaderWithAction("配置表扫描状态", "刷新", RefreshScanSummary);
 
-            using (new EditorGUILayout.HorizontalScope())
+            if (_scanSummary == null || !_scanSummary.InputExists)
             {
-                if (_scanSummary == null || !_scanSummary.InputExists)
-                {
-                    EditorGUILayout.LabelField("扫描结果", "未找到配置表目录");
-                }
-                else
-                {
-                    EditorGUILayout.LabelField(
-                        "扫描结果",
-                        $"共发现 {_scanSummary.TableCount} 张表（.csv / .xlsx / .xls），已匹配 {_scanSummary.SchemaCount} 份 Schema");
-                }
-
-                if (GUILayout.Button("刷新", GUILayout.Width(64f)))
-                    RefreshScanSummary();
+                DrawReadOnlyRow("扫描结果", "未找到配置表目录");
+                return;
             }
 
-            if (_scanSummary != null && _scanSummary.InputExists)
-            {
-                if (_scanSummary.TableCount == 0)
-                {
-                    EditorGUILayout.HelpBox("当前配置表目录下未发现 .csv / .xlsx / .xls 文件。", MessageType.Warning);
-                }
-                else if (_scanSummary.MissingSchemas.Count > 0)
-                {
-                    const int maxPreview = 5;
-                    string preview = string.Join("\n", _scanSummary.MissingSchemas.Take(maxPreview).Select(p => "  • " + p));
-                    if (_scanSummary.MissingSchemas.Count > maxPreview)
-                        preview += $"\n  … 等共 {_scanSummary.MissingSchemas.Count} 张表缺少对应 .schema.json";
+            DrawReadOnlyRow(
+                "扫描结果",
+                $"共发现 {_scanSummary.TableCount} 张表（.csv / .xlsx / .xls），已匹配 {_scanSummary.SchemaCount} 份 Schema");
 
-                    EditorGUILayout.HelpBox(
-                        $"以下表缺少 .schema.json，生成时将被自动跳过：\n{preview}",
-                        MessageType.Warning);
-                }
+            if (_scanSummary.TableCount == 0)
+            {
+                EditorGUILayout.HelpBox("当前配置表目录下未发现 .csv / .xlsx / .xls 文件。", MessageType.Warning);
+            }
+            else if (_scanSummary.MissingSchemas.Count > 0)
+            {
+                const int maxPreview = 5;
+                string preview = string.Join("\n", _scanSummary.MissingSchemas.Take(maxPreview).Select(p => "  • " + p));
+                if (_scanSummary.MissingSchemas.Count > maxPreview)
+                    preview += $"\n  … 等共 {_scanSummary.MissingSchemas.Count} 张表缺少对应 .schema.json";
+
+                EditorGUILayout.HelpBox(
+                    $"以下表缺少 .schema.json，生成时将被自动跳过：\n{preview}",
+                    MessageType.Warning);
             }
         }
 
@@ -293,7 +273,7 @@ namespace Yuki.ConfGenTool.Editor
             }
         }
 
-        private static void DrawResultSection()
+        private void DrawResultSection()
         {
             string status = ConfGenWorkflow.Status;
             if (string.IsNullOrEmpty(status)) return;
@@ -309,9 +289,9 @@ namespace Yuki.ConfGenTool.Editor
             bool hasBytes = !string.IsNullOrEmpty(bytesPath) && File.Exists(bytesPath);
 
             if (hasCode)
-                DrawSelectablePath("最近代码产物", ConfGenSettings.NormalizeToProjectRelative(codePath));
+                DrawReadOnlyRow("最近代码产物", ConfGenSettings.NormalizeToProjectRelative(codePath));
             if (hasBytes)
-                DrawSelectablePath("最近二进制产物", ConfGenSettings.NormalizeToProjectRelative(bytesPath));
+                DrawReadOnlyRow("最近二进制产物", ConfGenSettings.NormalizeToProjectRelative(bytesPath));
 
             if (hasCode || hasBytes)
             {
@@ -359,27 +339,17 @@ namespace Yuki.ConfGenTool.Editor
                         }
                         else
                         {
-                            DrawSelectablePath("ConfData.cs", _settings.GetDisplayConfDataCsPath());
-                            DrawSelectablePath("RacastSet 目录", _settings.GetDisplayRacastSetDir());
-                            DrawSelectablePath("ConfData.bytes", _settings.GetDisplayConfDataBytesPath());
+                            DrawReadOnlyRow("ConfData.cs", _settings.GetDisplayConfDataCsPath());
+                            DrawReadOnlyRow("RacastSet 目录", _settings.GetDisplayRacastSetDir());
+                            DrawReadOnlyRow("ConfData.bytes", _settings.GetDisplayConfDataBytesPath());
                         }
-                    }
-
-                    EditorGUILayout.Space(10f);
-                    DrawSectionHeader("导出规则");
-                    using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-                    {
-                        EditorGUILayout.LabelField("导出目标端", "客户端 (C)");
-                        EditorGUILayout.LabelField(
-                            "过滤说明：自动导出 cs_type 为 C、ALL 以及未配置 cs_type 的表与列；明确标注为 S 或 NONE 的表/列会被跳过。",
-                            _wrappedMiniLabelStyle);
                     }
 
                     EditorGUILayout.Space(10f);
                     DrawSectionHeader("配置文件");
                     using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                     {
-                        DrawSelectablePath("配置文件路径", ConfGenSettings.SettingsDisplayPath);
+                        DrawReadOnlyRow("配置文件路径", ConfGenSettings.SettingsDisplayPath);
                         EditorGUILayout.LabelField(
                             "配置保存在 ProjectSettings 下，可提交至 Git 供团队成员共享路径设置。",
                             _wrappedMiniLabelStyle);
@@ -460,6 +430,23 @@ namespace Yuki.ConfGenTool.Editor
         private void DrawSectionHeader(string title)
         {
             EditorGUILayout.LabelField(title, _sectionHeaderStyle);
+            DrawHorizontalDivider();
+        }
+
+        private void DrawSectionHeaderWithAction(string title, string buttonLabel, System.Action onClick)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField(title, _sectionHeaderStyle);
+                GUILayout.FlexibleSpace();
+                if (GUILayout.Button(buttonLabel, GUILayout.Width(76f), GUILayout.Height(20f)))
+                    onClick?.Invoke();
+            }
+            DrawHorizontalDivider();
+        }
+
+        private static void DrawHorizontalDivider()
+        {
             Rect line = GUILayoutUtility.GetRect(1f, 1f, GUILayout.ExpandWidth(true));
             Color lineColor = EditorGUIUtility.isProSkin ? new Color(1f, 1f, 1f, 0.14f) : new Color(0f, 0f, 0f, 0.18f);
             EditorGUI.DrawRect(line, lineColor);
@@ -482,15 +469,12 @@ namespace Yuki.ConfGenTool.Editor
             EditorGUI.DrawRect(rect, color);
         }
 
-        private static void DrawSelectablePath(string label, string path)
+        private void DrawReadOnlyRow(string label, string value)
         {
             using (new EditorGUILayout.HorizontalScope())
             {
                 EditorGUILayout.PrefixLabel(label);
-                EditorGUILayout.SelectableLabel(
-                    path ?? string.Empty,
-                    EditorStyles.textField,
-                    GUILayout.Height(EditorGUIUtility.singleLineHeight));
+                EditorGUILayout.LabelField(value ?? string.Empty, _readOnlyValueStyle);
             }
         }
 
@@ -524,6 +508,10 @@ namespace Yuki.ConfGenTool.Editor
                 fontSize = 13
             };
             _wrappedMiniLabelStyle = new GUIStyle(EditorStyles.miniLabel)
+            {
+                wordWrap = true
+            };
+            _readOnlyValueStyle = new GUIStyle(EditorStyles.label)
             {
                 wordWrap = true
             };

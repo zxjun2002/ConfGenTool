@@ -1,6 +1,6 @@
 {
   "name": "com.zxjun2002.confgen",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "displayName": "Yuki ConfGen",
   "description": "Config table generator (CSV/Excel + Schema -> C# ConfData/RacastSet + MemoryPack .bytes) for Unity Editor.",
   "unity": "2021.3",
