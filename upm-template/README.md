@@ -14,9 +14,9 @@ Unity Editor 端原生配置表生成包，支持读取 `.csv / .xlsx / .xls` �
   ```text
   https://github.com/zxjun2002/ConfGenTool.git#upm
   ```
-- 锁定指定版本（以 `v1.0.11` 为例）：
+- 锁定指定版本（以 `1.0.12` 为例）：
   ```text
-  https://github.com/zxjun2002/ConfGenTool.git#v1.0.11-upm
+  https://github.com/zxjun2002/ConfGenTool.git#upm-v1.0.12
   ```
 
 ### 方式二：从 GitHub Releases 手动下载安装
@@ -33,14 +33,16 @@ Unity Editor 端原生配置表生成包，支持读取 `.csv / .xlsx / .xls` �
 
 ### 1. 使用可视化窗口
 
-打开 Unity 顶部菜单：**Tools -> Yuki ConfGen -> Config Generator**，配置好表目录与输出目录后点击按钮即可：
-- **1. 生成 C# 代码**：调用 `ConfGen.GenerateCode(...)` 生成 `ConfData.cs` 与 `RacastSet`。
-- **2. 导出二进制数据**：等待 Unity 编译完新生成的 `ConfData.cs` 后，调用 `ConfGen.BuildBinary(...)` 导出 `ConfData.bytes`。
+打开 Unity 顶部菜单：**Tools -> Yuki ConfGen -> Config Generator**，窗口分为左侧两个页面：
+
+- **Setting**：配置表目录（Input）、代码输出目录（Code）、二进制输出目录（Bytes），配置保存在 `ProjectSettings/YukiConfGenSettings.json`（可提交至 Git 供团队共享）。
+- **Generate**：
+  - **一键生成**：按客户端侧别（`C`：保留 `C`、`ALL` 及未配置 `cs_type` 的表/列，自动跳过 `S` 与 `NONE`）生成 `ConfData.cs` 与 `RacastSet`，并在 Unity 编译完成后自动导出 `ConfData.bytes`。
+  - **单步工具**：支持单独执行「仅生成 C# 代码」或「仅导出二进制数据（.bytes）」。
 
 ### 2. 在自己的 Editor 脚本中直接调用 API
 
 ```csharp
-using System.IO;
 using UnityEditor;
 
 public static class MyConfMenu
@@ -48,14 +50,14 @@ public static class MyConfMenu
     [MenuItem("Tools/Build My Configs")]
     public static void Build()
     {
-        ConfGen.GenerateCode("Configs", "Assets/Scripts/Generated/ConfData.cs", "Assets/Scripts/Generated/RacastSet", "C");
+        ConfGen.GenerateCode("Configs", "Assets/ConfigData/ConfData.cs", "Assets/ConfigData/RacastSet", "C");
         AssetDatabase.Refresh();
     }
 
     [MenuItem("Tools/Export My Bytes")]
     public static void ExportBytes()
     {
-        ConfGen.BuildBinary("Configs", "Assets/Resources/ConfData.bytes");
+        ConfGen.BuildBinary("Configs", "Assets/ConfigData/Configs/ConfData.bytes");
         AssetDatabase.Refresh();
     }
 }
