@@ -2,8 +2,7 @@
 
 迁移自 Unity 的配置表工具，提供 **.NET 原生运行** 的命令行/库能力与 **Unity UPM 编辑器包**，方便在 **Unity 客户端**、**战斗服** 或 **原生 C# 项目** 中使用同一套配置表生成流程与产物（强类型 C# 代码 + MemoryPack 二进制数据）。
 
-> 配套工具：（目前生成设置全面转向 json，因此搭配该工具使用）<br>
-> https://github.com/zxjun2002/SchemaStudio
+> **配套工具**：[SchemaStudio](https://github.com/zxjun2002/SchemaStudio)（目前生成设置全面转向 JSON，建议搭配该工具生成配置文件）
 
 ---
 
